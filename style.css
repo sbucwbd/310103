@@ -179,6 +179,43 @@ body {
   line-height: 1.35;
 }
 
+/* Rev meter for the press-and-hold gas pedal. */
+#rev {
+  width: min(260px, 70vw);
+  height: 10px;
+  border: 1px solid #aa9784;
+  border-radius: 5px;
+  background: rgb(16 15 25 / 90%);
+  overflow: hidden;
+}
+
+#rev-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #ffd174, #ff9f20);
+}
+
+#rev.redline #rev-fill {
+  background: linear-gradient(90deg, #ff9f20, #ff3b2f);
+}
+
+#target {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The picture shakes slightly while the engine revs. */
+#scene.revving #art {
+  animation: rumble 90ms linear infinite;
+}
+
+@keyframes rumble {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  75% { transform: translate(2px, -1px); }
+}
+
 #replay {
   margin-top: 4px;
   padding: 8px 14px;
@@ -202,6 +239,10 @@ body {
   }
 
   #scene[data-scene="roadside"] .hazard {
+    animation: none;
+  }
+
+  #scene.revving #art {
     animation: none;
   }
 }

@@ -5,6 +5,8 @@ const target = document.querySelector("#target");
 const line = document.querySelector("#line");
 const hint = document.querySelector("#hint");
 const replay = document.querySelector("#replay");
+const rev = document.querySelector("#rev");
+const revFill = document.querySelector("#rev-fill");
 
 const frames = {
   driving: {
@@ -79,11 +81,105 @@ function showFrame(name, caption = "") {
   art.src = currentFrame.image.src;
   art.alt = currentFrame.alt;
 
+  clearHold();
   target.hidden = true;
   hint.textContent = "";
   line.textContent = caption;
 
   fitScene();
+}
+
+// ---- Press-and-hold interaction (used for the gas pedal) ----
+const HOLD_MS = 1500;   // time needed to fill the bar
+let revLevel = 0;       // 0 to 1
+let holding = false;
+let revFrame = null;
+
+function updateRev() {
+  revFill.style.width = revLevel * 100 + "%";
+  rev.setAttribute("aria-valuenow", Math.round(revLevel * 100));
+  rev.classList.toggle("redline", revLevel > 0.75);
+}
+
+// Remove every hold listener so other scenes go back to normal clicks.
+function clearHold() {
+  if (revFrame) cancelAnimationFrame(revFrame);
+  revFrame = null;
+  holding = false;
+  revLevel = 0;
+  updateRev();
+  rev.hidden = true;
+  scene.classList.remove("revving");
+  target.onpointerdown = null;
+  target.onpointerup = null;
+  target.onpointercancel = null;
+  target.onlostpointercapture = null;
+  target.onkeydown = null;
+  target.onkeyup = null;
+  target.oncontextmenu = null;
+}
+
+// Like setHotspot, but the viewer must hold the button until the bar fills.
+// Letting go early makes the bar drain back down.
+function setHoldHotspot(label, x, y, width, height, action, visibleHint = label) {
+  setHotspot(label, x, y, width, height, () => {}, visibleHint);
+  target.onclick = null;
+  rev.hidden = false;
+
+  let last = null;
+
+  const tick = (now) => {
+    const dt = last === null ? 0 : now - last;
+    last = now;
+
+    revLevel += holding ? dt / HOLD_MS : -dt / (HOLD_MS / 2);
+    revLevel = Math.min(1, Math.max(0, revLevel));
+    updateRev();
+
+    if (revLevel >= 1) {
+      revFrame = null;
+      action();
+      return;
+    }
+
+    if (holding || revLevel > 0) {
+      revFrame = requestAnimationFrame(tick);
+    } else {
+      revFrame = null;
+    }
+  };
+
+  const press = (event) => {
+    event.preventDefault();
+    holding = true;
+    scene.classList.add("revving");
+    if (!revFrame) {
+      last = null;
+      revFrame = requestAnimationFrame(tick);
+    }
+  };
+
+  const release = () => {
+    holding = false;
+    scene.classList.remove("revving");
+  };
+
+  target.onpointerdown = (event) => {
+    if (target.setPointerCapture) target.setPointerCapture(event.pointerId);
+    press(event);
+  };
+  target.onpointerup = release;
+  target.onpointercancel = release;
+  target.onlostpointercapture = release;
+  target.oncontextmenu = (event) => event.preventDefault();
+
+  // Keyboard users can hold Space or Enter.
+  target.onkeydown = (event) => {
+    if ((event.key === " " || event.key === "Enter") && !event.repeat) press(event);
+  };
+  target.onkeyup = (event) => {
+    if (event.key === " " || event.key === "Enter") release();
+  };
 }
 
 // Position one clickable area over an object in the artwork.
@@ -165,14 +261,15 @@ function tigoReplies() {
   setTimeout(showPedal, 2200);
 }
 
-// The pedal scene waits here until the viewer clicks.
+// The pedal scene waits here until the viewer holds the gas.
 function showPedal() {
   showFrame("pedal");
 
-  setHotspot(
-    "Click the gas pedal.",
+  setHoldHotspot(
+    "Press and hold the gas pedal.",
     87, 23, 10, 24,
-    showEscape
+    showEscape,
+    "(press and hold the gas pedal)"
   );
 }
 

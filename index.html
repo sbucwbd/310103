@@ -31,8 +31,12 @@
     </div>
 
     <div class="captions">
-      <p id="line" aria-live="polite"></p>
-      <p id="hint" aria-live="polite"></p>
+      <p id="line" aria-live="polite"></p >
+      <p id="hint" aria-live="polite"></p >
+      <div id="rev" role="progressbar" aria-label="Engine revs"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <div id="rev-fill"></div>
+      </div>
       <button id="replay" type="button" hidden>Play again</button>
     </div>
   </main>
